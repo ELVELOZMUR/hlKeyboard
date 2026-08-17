@@ -7,6 +7,9 @@
 #include <spellcheck.h>
 #endif
 
+//TODO: Somehow get my hands on a Mac or something to be able to
+//target MacOS. 
+
 #include <iostream>
 
 /*
@@ -49,6 +52,7 @@ HL_PRIM int HL_NAME(getKeyboardRepeatSpeed)()
 */
 HL_PRIM vbyte* HL_NAME(scancodeToLetter)(int code, vbyte *keyBuffer)
 {
+    #if defined(_WIN32)
     HKL layout = GetKeyboardLayout(0);
     UINT character = MapVirtualKeyEx(code, MAPVK_VSC_TO_VK_EX, layout);
 
@@ -58,16 +62,41 @@ HL_PRIM vbyte* HL_NAME(scancodeToLetter)(int code, vbyte *keyBuffer)
     int result = ToUnicodeEx(character, code, keyBuffer, buffer, 3, 0, layout);
 
     return hl_copy_bytes((vbyte*) buffer, (wcslen(buffer) + 1) * sizeof(WCHAR));
+    #endif
 }
 
+/*
+    Gets the keyboard layout name
+*/
 HL_PRIM vbyte* HL_NAME(getLayout)()
 {
+    #if defined(_WIN32)
     char buffer[KL_NAMELENGTH];
     GetKeyboardLayoutNameA(buffer);
     return hl_copy_bytes((vbyte*) buffer, KL_NAMELENGTH);
+    #endif
+}
+
+/*
+    This function attempts to secure input in the application to 
+    have better security in password fields.
+    On MacOS: This function
+    on Windows: Since windows doesn't have any way to secure input to stop keyloggers (to my knowledge), the best is RawInput 
+    to stop at least hooks
+    On Linux: Wayland provides safety built-in, X11 is risky because we can provoke a system-wide input prevention. Deemed unsafe to use. 
+*/
+HL_PRIM int HL_NAME(secureInput)() {
+    #ifdef __APPLE__
+        #ifdef TARGET_OS_OSX
+            //place secure input code here
+        #endif
+    #elif defined(_WIN32)
+        //uhhh, pass a callback and we read manually into it?
+    #endif
 }
 
 DEFINE_PRIM(_I32, getKeyboardDelay, _VOID);
 DEFINE_PRIM(_I32, getKeyboardRepeatSpeed, _VOID);
 DEFINE_PRIM(_BYTES, scancodeToLetter, _I32);
 DEFINE_PRIM(_BYTES, getLayout, _VOID);
+DEFINE_PRIM(_I32, secureInput, _VOID);
